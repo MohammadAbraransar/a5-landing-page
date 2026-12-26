@@ -13,12 +13,12 @@ Responsive landing page for **Consistency.AI**, built with clean, dependency-fre
 
 ## What's Included
 
-1. **Hero section** — Clear headline, one-line pitch, primary `"Join the course"` button (smoothly scrolls to and focuses the sign-up form), and a sample 84-day streak tracker preview.
-2. **Curriculum** — Interactive 4-phase tabs covering the **12-week Python block (Days 1–84)**, followed by the **DSA track starting Week 13**.
-3. **Weekly rhythm** — Breakdown of **Monday–Friday** (learning and daily practice), **Saturday** (interview day), and **Sunday** (aptitude), plus a 7-day strip.
+1. **Hero section** — `Plus Jakarta Sans` + `Inter` display pairing, layered radial glow, `"Join the course"` CTA (smooth-scrolls & focuses form), plus an **interactive 12×7 `D001`–`D084` Consistency Heatmap** with Wk 2 / Wk 6 / Wk 9 / Wk 12 milestone presets and hover/click day inspector.
+2. **Curriculum** — Interactive 4-phase tabs covering the **12-week Python block (Days 1–84)**, connected via a milestone bridge into the dark-themed **DSA track starting Week 13**.
+3. **Weekly rhythm** — Breakdown of **Monday–Friday** (learning and daily practice), **Saturday** (interview day), and **Sunday** (aptitude) with custom SVG icons, an **interactive 7-day preview strip**, and a daily consistency vs cramming comparison card.
 4. **FAQ accordion** — 6 expandable/collapsible questions built with accessible `<button aria-expanded aria-controls>` controls.
-5. **Sign-up form** — Name, email, and phone validation (supports 10-digit numbers with optional `+91`), inline accessible errors, focus management, and a confirmation state. No backend required.
-6. **Responsive layouts** — Tested and structured for mobile (`360px`), tablet (`768px`), and desktop (`1440px`) with zero horizontal overflow.
+5. **Sign-up form** — Name, email, and phone validation (supports 10-digit numbers with optional `+91`), inline green valid checkmarks, accessible error alerts, focus management, and a confirmation summary card. No backend required.
+6. **Responsive layouts & polish** — Top scroll-progress bar, active section indicator, scroll-reveal animations (disabled under `prefers-reduced-motion`), and responsive layouts for mobile (`360px`), tablet (`768px`), and desktop (`1440px`).
 
 ## Accessibility Basics
 
