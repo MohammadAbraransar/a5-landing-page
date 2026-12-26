@@ -19,9 +19,7 @@
     let currentId = "";
     const marker = window.scrollY + 140;
     sections.forEach((sec) => {
-      if (sec.offsetTop <= marker) {
-        currentId = sec.id;
-      }
+      if (sec.offsetTop <= marker) currentId = sec.id;
     });
     navLinks.forEach((link) => {
       link.classList.toggle("is-current", link.dataset.nav === currentId);
@@ -43,7 +41,7 @@
           }
         });
       },
-      { threshold: 0.12 }
+      { threshold: 0.1 }
     );
     revealEls.forEach((el) => observer.observe(el));
   } else {
@@ -83,10 +81,12 @@
     });
   }
 
-  /* ---------------- Interactive 84-day heatmap ---------------- */
+  /* ---------------- Interactive 84-day simulator ---------------- */
   const heatmapGrid = document.querySelector("#heatmap-grid");
   const inspector = document.querySelector("#heatmap-inspector");
   const streakPill = document.querySelector("#preview-streak-pill");
+  const scrubber = document.querySelector("#day-scrubber");
+  const scrubberReadout = document.querySelector("#scrubber-readout");
   const progressBar = document.querySelector("#preview-progress-bar");
   const progressWrap = document.querySelector("#preview-progressbar");
   const progressText = document.querySelector("#preview-progress-text");
@@ -97,24 +97,20 @@
 
   const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const DAY_TRACK = ["Python Task", "Python Task", "Python Task", "Python Task", "Python Review", "Interview Day", "Aptitude Set"];
-  const MILESTONES = {
-    14: {
-      badge: "Week 2 · Momentum Built",
-      note: "Variables, loops, and branching feel natural — your first 14-day habit streak is locked in.",
-    },
-    42: {
-      badge: "Week 6 · Mid-Block Milestone",
-      note: "Lists, dicts, files, and error handling complete — ready to jump into OOP and mini-projects.",
-    },
-    63: {
-      badge: "Week 9 · Builder Mode",
-      note: "Three CLI mini-projects shipped! Only testing, Big-O intuition, and capstone remain.",
-    },
-    84: {
-      badge: "Week 12 · DSA Unlocked!",
-      note: "All 84 Python days complete! Week 13 Data Structures & Algorithms track unlocks immediately.",
-    },
-  };
+  const WEEK_THEMES = [
+    ["Week 1 · Setup & Syntax", "Variables, types, operators, and debugging your first errors cleanly."],
+    ["Week 2 · Control Flow", "Conditionals, loops, pattern drills, and loop trace tables locked in."],
+    ["Week 3 · Functions & Scope", "Reusable modules, scope rules, and recursion fundamentals mastered."],
+    ["Week 4 · Lists & Strings", "Slicing, list comprehensions, and text-processing fluency complete."],
+    ["Week 5 · Dicts & Sets", "Frequency maps, deduplication, and fast O(1) lookup habits built."],
+    ["Week 6 · Files & Errors", "Safe CSV/JSON parsing, exceptions, and multi-file projects complete."],
+    ["Week 7 · Object-Oriented Python", "Classes, __init__, and clean domain modeling practiced daily."],
+    ["Week 8 · Pythonic Idioms", "Lambdas, enumerate, zip, generators, and custom sort keys mastered."],
+    ["Week 9 · CLI Mini-Projects", "Habit tracker, expense parser, and quiz engine shipped!"],
+    ["Week 10 · Testing & Quality", "Unit tests with pytest and edge-case thinking verified."],
+    ["Week 11 · Big-O & Dry-Runs", "Time/space intuition and dry-run tracing ready for interviews."],
+    ["Week 12 · Capstone & DSA Gate", "All 84 Python days complete! Week 13 Data Structures & Algorithms track unlocks."],
+  ];
 
   let activeDayCount = 42;
   const cells = [];
@@ -124,26 +120,31 @@
   }
 
   function renderHeatmap(doneCount) {
-    activeDayCount = doneCount;
-    const pct = Math.round((doneCount / 84) * 100);
+    const safeCount = Math.max(1, Math.min(84, doneCount));
+    activeDayCount = safeCount;
+    const pct = Math.round((safeCount / 84) * 100);
+    const weekIdx = Math.floor((safeCount - 1) / 7);
+
     cells.forEach((cell, idx) => {
       const dayNum = idx + 1;
-      cell.classList.toggle("is-done", dayNum <= doneCount);
-      cell.classList.toggle("is-today", dayNum === doneCount);
+      cell.classList.toggle("is-done", dayNum <= safeCount);
+      cell.classList.toggle("is-today", dayNum === safeCount);
     });
-    if (streakPill) streakPill.innerHTML = `<span aria-hidden="true">&#9679;</span> ${doneCount}-day streak`;
+
+    if (scrubber) scrubber.value = String(safeCount);
+    if (scrubberReadout) scrubberReadout.textContent = `${formatDayCode(safeCount)} · Week ${weekIdx + 1}`;
+    if (streakPill) streakPill.innerHTML = `<span aria-hidden="true">&#9679;</span> ${safeCount}-day streak`;
     if (progressBar) progressBar.style.width = `${pct}%`;
     if (progressWrap) progressWrap.setAttribute("aria-valuenow", String(pct));
-    if (progressText) progressText.textContent = `${doneCount} of 84 days completed`;
+    if (progressText) progressText.textContent = `${safeCount} of 84 days completed`;
     if (progressPct) progressPct.textContent = `${pct}%`;
-    const meta = MILESTONES[doneCount] || {
-      badge: `Day ${doneCount} of 84`,
-      note: "Every completed day pushes you closer to Week 13 DSA readiness.",
-    };
-    if (previewBadge) previewBadge.textContent = meta.badge;
-    if (previewNote) previewNote.textContent = meta.note;
+
+    const [badgeText, noteText] = WEEK_THEMES[weekIdx];
+    if (previewBadge) previewBadge.textContent = badgeText;
+    if (previewNote) previewNote.textContent = noteText;
+
     presetBtns.forEach((btn) => {
-      btn.classList.toggle("is-active", Number(btn.dataset.day) === doneCount);
+      btn.classList.toggle("is-active", Number(btn.dataset.day) === safeCount);
     });
   }
 
@@ -179,11 +180,24 @@
     renderHeatmap(42);
   }
 
+  if (scrubber) {
+    scrubber.addEventListener("input", () => {
+      const val = Number(scrubber.value);
+      renderHeatmap(val);
+      if (inspector) {
+        const dayIdx = (val - 1) % 7;
+        const weekNum = Math.floor((val - 1) / 7) + 1;
+        inspector.textContent = `${formatDayCode(val)} · Week ${weekNum} (${DAY_NAMES[dayIdx]}) — ${DAY_TRACK[dayIdx]} · Completed`;
+      }
+    });
+  }
+
   presetBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      renderHeatmap(Number(btn.dataset.day));
+      const val = Number(btn.dataset.day);
+      renderHeatmap(val);
       if (inspector) {
-        inspector.textContent = `Simulated progress through ${formatDayCode(Number(btn.dataset.day))} (click any tile to jump).`;
+        inspector.textContent = `Simulated progress through ${formatDayCode(val)} (drag slider or click any tile).`;
       }
     });
   });
@@ -228,15 +242,16 @@
   /* ---------------- Interactive 7-day strip ---------------- */
   const dayBtns = Array.from(document.querySelectorAll(".calendar-strip .cal-item"));
   const dayDetailTitle = document.querySelector("#day-detail-title");
+  const dayDetailTime = document.querySelector("#day-detail-time");
   const dayDetailDesc = document.querySelector("#day-detail-desc");
   const DAY_DETAILS = {
-    mon: ["Monday · Core Concept Launch (~75 min)", "Watch the short topic breakdown, trace 2 worked examples, and complete that day's starter coding task before logging your streak."],
-    tue: ["Tuesday · Guided Practice (~75 min)", "Solve 2–3 progressively harder exercises reinforcing Monday's concept, with edge-case prompts and hint ladders when stuck."],
-    wed: ["Wednesday · New Concept + Pattern (~75 min)", "Introduce the second core idea of the week and compare when to pick one Python idiom or data structure over another."],
-    thu: ["Thursday · Applied Problem Set (~75 min)", "Combine the week's building blocks on a practical mini-challenge and double-check readability and error handling."],
-    fri: ["Friday · Weekly Review & Refactor (~60 min)", "Revisit tricky problems, clean up solutions from Mon–Thu, and log any open questions for Saturday's walkthrough."],
-    sat: ["Saturday · Interview Day (~90 min)", "Explain your approach out loud in a mock technical interview, dry-run edge cases, and receive structured feedback on clarity and complexity."],
-    sun: ["Sunday · Aptitude & Reset (~90 min)", "Complete a timed quantitative and logical reasoning set (percentages, probability, puzzles) and preview Monday's roadmap."],
+    mon: ["Monday · Core Concept Launch", "~75 min", "Watch the short topic breakdown, trace 2 worked examples, and complete that day's starter coding task before logging your streak."],
+    tue: ["Tuesday · Guided Practice", "~75 min", "Solve 2–3 progressively harder exercises reinforcing Monday's concept, with edge-case prompts and mentor hint ladders."],
+    wed: ["Wednesday · New Concept + Pattern", "~75 min", "Introduce the second core idea of the week and compare when to pick one Python idiom or data structure over another."],
+    thu: ["Thursday · Applied Problem Set", "~75 min", "Combine the week's building blocks on a practical mini-challenge and verify clean readability and error handling."],
+    fri: ["Friday · Weekly Review & Refactor", "~60 min", "Revisit tricky problems, clean up Mon–Thu code, and log any open questions ahead of Saturday's interview walkthrough."],
+    sat: ["Saturday · Interview Day", "~90 min", "Explain your approach out loud in a mock technical interview, dry-run edge cases, and receive structured feedback on clarity and complexity."],
+    sun: ["Sunday · Aptitude & Reset", "~90 min", "Complete a timed quantitative and logical reasoning set (percentages, probability, puzzles) and preview Monday's roadmap."],
   };
 
   dayBtns.forEach((btn) => {
@@ -248,24 +263,67 @@
       btn.classList.add("is-selected");
       btn.setAttribute("aria-selected", "true");
       const info = DAY_DETAILS[btn.dataset.daykey];
-      if (info && dayDetailTitle && dayDetailDesc) {
+      if (info && dayDetailTitle && dayDetailTime && dayDetailDesc) {
         dayDetailTitle.textContent = info[0];
-        dayDetailDesc.textContent = info[1];
+        dayDetailTime.textContent = info[1];
+        dayDetailDesc.textContent = info[2];
       }
     });
   });
 
-  /* ---------------- Accessible FAQ accordion ---------------- */
+  /* ---------------- Accessible FAQ accordion + search + expand all ---------------- */
   const faqTriggers = Array.from(document.querySelectorAll(".faq-trigger"));
+  const faqItems = Array.from(document.querySelectorAll(".faq-item"));
+  const faqSearch = document.querySelector("#faq-search");
+  const faqToggleAll = document.querySelector("#faq-toggle-all");
+  const faqEmpty = document.querySelector("#faq-empty");
+
+  function setFaqItemOpen(item, open) {
+    const trigger = item.querySelector(".faq-trigger");
+    if (!trigger) return;
+    trigger.setAttribute("aria-expanded", String(open));
+    item.classList.toggle("is-open", open);
+  }
+
+  function updateToggleAllLabel() {
+    if (!faqToggleAll) return;
+    const visibleItems = faqItems.filter((item) => !item.hidden);
+    const allOpen = visibleItems.length > 0 && visibleItems.every((item) => item.classList.contains("is-open"));
+    faqToggleAll.textContent = allOpen ? "Collapse all" : "Expand all";
+  }
 
   faqTriggers.forEach((trigger) => {
     trigger.addEventListener("click", () => {
       const item = trigger.closest(".faq-item");
       const isExpanded = trigger.getAttribute("aria-expanded") === "true";
-      trigger.setAttribute("aria-expanded", String(!isExpanded));
-      if (item) item.classList.toggle("is-open", !isExpanded);
+      if (item) setFaqItemOpen(item, !isExpanded);
+      updateToggleAllLabel();
     });
   });
+
+  if (faqToggleAll) {
+    faqToggleAll.addEventListener("click", () => {
+      const visibleItems = faqItems.filter((item) => !item.hidden);
+      const shouldOpen = !visibleItems.every((item) => item.classList.contains("is-open"));
+      visibleItems.forEach((item) => setFaqItemOpen(item, shouldOpen));
+      updateToggleAllLabel();
+    });
+  }
+
+  if (faqSearch) {
+    faqSearch.addEventListener("input", () => {
+      const q = faqSearch.value.trim().toLowerCase();
+      let shown = 0;
+      faqItems.forEach((item) => {
+        const text = item.textContent.toLowerCase();
+        const match = !q || text.includes(q);
+        item.hidden = !match;
+        if (match) shown += 1;
+      });
+      if (faqEmpty) faqEmpty.hidden = shown > 0;
+      updateToggleAllLabel();
+    });
+  }
 
   /* ---------------- Sign-up form validation ---------------- */
   const form = document.querySelector("#signup-form");
@@ -361,9 +419,21 @@
       const studentEmail = fields.email.input.value.trim().toLowerCase();
       const studentPhone = fields.phone.input.value.trim();
 
-      successMsg.textContent = `Thanks, ${studentName}! Your demo registration is confirmed.`;
+      successMsg.textContent = `Welcome aboard, ${studentName}! Your demo onboarding pass is ready.`;
       if (successSummary) {
-        successSummary.textContent = `Email: ${studentEmail}  ·  Phone: ${studentPhone}  ·  Track: Python (D001–D084) → DSA (Week 13)`;
+        successSummary.replaceChildren();
+        const lines = [
+          ["Email: ", studentEmail],
+          ["Phone: ", studentPhone],
+          ["Roadmap: ", "12-Week Python (D001–D084) → DSA (Week 13+)"],
+        ];
+        lines.forEach(([label, val], idx) => {
+          const strong = document.createElement("strong");
+          strong.textContent = label;
+          successSummary.appendChild(strong);
+          successSummary.appendChild(document.createTextNode(val));
+          if (idx < lines.length - 1) successSummary.appendChild(document.createElement("br"));
+        });
       }
       form.hidden = true;
       successBox.hidden = false;
