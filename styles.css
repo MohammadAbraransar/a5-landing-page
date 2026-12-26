@@ -41,7 +41,8 @@ body {
   color: var(--ink);
   background-color: var(--bg);
   line-height: 1.6;
-  overflow-x: hidden;
+  overflow-x: clip;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -111,9 +112,9 @@ code {
 
 .container {
   width: 100%;
-  max-width: 1160px;
+  max-width: min(1180px, 100%);
   margin: 0 auto;
-  padding: 0 1.25rem;
+  padding-inline: clamp(0.9rem, 3.5vw, 1.75rem);
 }
 
 /* Header */
@@ -1504,11 +1505,44 @@ code {
   color: var(--sky);
 }
 
-/* Responsive */
-@media (max-width: 980px) {
+/* Responsive — fluid scaling from 320px phones through 1600px+ desktops */
+.hero-grid > *,
+.join-grid > *,
+.phase-grid > *,
+.rhythm-grid > *,
+.dsa-topics > * {
+  min-width: 0;
+}
+
+.section {
+  padding-block: clamp(2.85rem, 6.2vw, 5rem);
+}
+
+.hero {
+  padding-block: clamp(2.4rem, 5.8vw, 4.75rem) clamp(2.5rem, 5vw, 4rem);
+}
+
+.stage-card,
+.form-card,
+.tracker-card {
+  padding: clamp(1.1rem, 2.8vw, 2rem);
+}
+
+@media (min-width: 1440px) {
+  .container {
+    max-width: 1240px;
+  }
+
+  .hero-grid {
+    gap: 3.75rem;
+  }
+}
+
+@media (max-width: 1024px) {
   .hero-grid,
   .join-grid {
     grid-template-columns: 1fr;
+    gap: clamp(1.75rem, 4vw, 2.5rem);
   }
 
   .metric-strip {
@@ -1519,8 +1553,14 @@ code {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .phase-grid,
-  .rhythm-grid,
+  .phase-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rhythm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .dsa-topics {
     grid-template-columns: 1fr;
   }
@@ -1537,9 +1577,11 @@ code {
     top: 70px;
     left: 0;
     right: 0;
+    max-height: calc(100dvh - 70px);
+    overflow-y: auto;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-    padding: 1rem 1.25rem 1.25rem;
+    padding: 1rem clamp(0.9rem, 3.5vw, 1.5rem) 1.35rem;
     flex-direction: column;
     align-items: stretch;
     gap: 0.75rem;
@@ -1551,7 +1593,10 @@ code {
   }
 
   .site-nav a {
-    padding: 0.45rem 0;
+    padding: 0.6rem 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
   }
 
   .site-nav a[data-nav].is-current::after {
@@ -1560,11 +1605,7 @@ code {
 
   .site-nav a.nav-cta {
     padding: 0.75rem 1rem;
-    text-align: center;
-  }
-
-  .hero {
-    padding: 2.5rem 0 2.75rem;
+    justify-content: center;
   }
 
   .hero-actions {
@@ -1572,36 +1613,55 @@ code {
     align-items: stretch;
   }
 
-  .section {
-    padding: 3.35rem 0;
-  }
-
-  .stage-card,
-  .form-card,
-  .tracker-card {
-    padding: 1.25rem;
+  .phase-grid,
+  .rhythm-grid {
+    grid-template-columns: 1fr;
   }
 
   .calendar-strip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-}
 
-@media (max-width: 420px) {
-  .container {
-    padding: 0 1rem;
+  .stage-connector {
+    gap: 0.45rem;
   }
 
+  .connector-pill {
+    font-size: 0.74rem;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
   .metric-strip {
     grid-template-columns: 1fr;
+  }
+
+  .heatmap-shell {
+    padding: 0.5rem;
   }
 
   .heatmap-grid {
     gap: 3px;
   }
 
+  .preset-row {
+    gap: 0.35rem;
+  }
+
+  .preset-btn {
+    padding: 0.42rem 0.25rem;
+    font-size: 0.76rem;
+    min-height: 38px;
+  }
+
   .phase-tabs {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .phase-tab {
+    padding: 0.7rem 0.75rem;
   }
 
   .calendar-strip {
@@ -1611,6 +1671,21 @@ code {
   .tracker-top {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 360px) {
+  .phase-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .heatmap-grid {
+    gap: 2px;
   }
 }
 
