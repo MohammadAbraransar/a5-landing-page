@@ -417,8 +417,10 @@ code {
 }
 
 .btn-sm {
-  padding: 0.56rem 1.05rem;
+  padding: 0 1.05rem;
+  min-height: 40px;
   font-size: 0.9rem;
+  line-height: 1;
 }
 
 .btn-lg {
@@ -825,6 +827,7 @@ code {
   font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .metric-item span {
@@ -956,6 +959,8 @@ code {
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
+  height: 100%;
   gap: 0.12rem;
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease,
     box-shadow 0.18s ease;
