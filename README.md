@@ -1,5 +1,8 @@
 # Consistency.AI — Landing Page (Assignment A5)
 
+Repository: https://github.com/MohammadAbraransar/a5-landing-page  
+GitHub Pages Live URL (once enabled in repo Settings → Pages): `https://mohammadabraransar.github.io/a5-landing-page/`
+
 Responsive landing page for **Consistency.AI**, built with clean, dependency-free semantic HTML, CSS, and vanilla JavaScript.
 
 ## Brand Palette

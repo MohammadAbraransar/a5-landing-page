@@ -419,7 +419,7 @@
       const studentEmail = fields.email.input.value.trim().toLowerCase();
       const studentPhone = fields.phone.input.value.trim();
 
-      successMsg.textContent = `Welcome aboard, ${studentName}! Your enrollment confirmation and onboarding roadmap are ready below.`;
+      successMsg.textContent = `Welcome, ${studentName}! Your input passed validation (this front-end form does not transmit or store registrations on a server).`;
       if (successSummary) {
         successSummary.replaceChildren();
         const lines = [
