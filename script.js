@@ -419,7 +419,7 @@
       const studentEmail = fields.email.input.value.trim().toLowerCase();
       const studentPhone = fields.phone.input.value.trim();
 
-      successMsg.textContent = `Welcome aboard, ${studentName}! Your demo onboarding pass is ready.`;
+      successMsg.textContent = `Welcome aboard, ${studentName}! Your enrollment confirmation and onboarding roadmap are ready below.`;
       if (successSummary) {
         successSummary.replaceChildren();
         const lines = [
@@ -435,6 +435,7 @@
           if (idx < lines.length - 1) successSummary.appendChild(document.createElement("br"));
         });
       }
+      lastEnrolledLead = { name: studentName, email: studentEmail, phone: studentPhone };
       form.hidden = true;
       successBox.hidden = false;
       resetBtn.focus();
@@ -453,4 +454,299 @@
       fields.name.input.focus();
     });
   }
+
+  /* ---------------- Student Portal Auth (Sign In / Create Account) ---------------- */
+  const ACCOUNTS_KEY = "consistency_portal_accounts_v1";
+  const SESSION_KEY = "consistency_portal_session_v1";
+  const authModal = document.querySelector("#auth-modal");
+  const navAuthSlot = document.querySelector("#nav-auth-slot");
+  const closeAuthBtn = document.querySelector("#close-auth-btn");
+  const authTabLogin = document.querySelector("#auth-tab-login");
+  const authTabRegister = document.querySelector("#auth-tab-register");
+  const portalLoginForm = document.querySelector("#portal-login-form");
+  const portalRegisterForm = document.querySelector("#portal-register-form");
+  const portalLoginError = document.querySelector("#portal-login-error");
+  const portalRegError = document.querySelector("#portal-reg-error");
+  const enrollToPortalBtn = document.querySelector("#enroll-to-portal-btn");
+  let lastEnrolledLead = null;
+
+  function loadAccounts() {
+    try {
+      return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
+    } catch {
+      return [];
+    }
+  }
+
+  function saveAccounts(list) {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+  }
+
+  function getSessionEmail() {
+    return localStorage.getItem(SESSION_KEY) || "";
+  }
+
+  function randomSaltHex() {
+    const bytes = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function fallbackSha256(str) {
+    // Compact synchronous SHA-256 fallback for non-secure file:// contexts
+    const K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    const bytes = new TextEncoder().encode(str);
+    const bitLen = bytes.length * 8;
+    const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+    const buf = new Uint8Array(paddedLen);
+    buf.set(bytes);
+    buf[bytes.length] = 0x80;
+    const view = new DataView(buf.buffer);
+    view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+    let [h0, h1, h2, h3, h4, h5, h6, h7] = [
+      0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    ];
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    const w = new Uint32Array(64);
+    for (let i = 0; i < paddedLen; i += 64) {
+      for (let t = 0; t < 16; t += 1) w[t] = view.getUint32(i + t * 4, false);
+      for (let t = 16; t < 64; t += 1) {
+        const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+        const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = [h0, h1, h2, h3, h4, h5, h6, h7];
+      for (let t = 0; t < 64; t += 1) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + K[t] + w[t]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+    }
+    return [h0, h1, h2, h3, h4, h5, h6, h7].map((x) => x.toString(16).padStart(8, "0")).join("");
+  }
+
+  async function hashPassword(saltHex, password) {
+    const payload = `${saltHex}:${password}`;
+    if (window.crypto && window.crypto.subtle) {
+      const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));
+      return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    return fallbackSha256(payload);
+  }
+
+  function getActiveAccount() {
+    const email = getSessionEmail();
+    if (!email) return null;
+    return loadAccounts().find((a) => a.email === email) || null;
+  }
+
+  function syncActiveUserProgress(dayCount) {
+    const account = getActiveAccount();
+    if (!account) return;
+    const accounts = loadAccounts().map((a) =>
+      a.email === account.email ? { ...a, dayProgress: dayCount } : a
+    );
+    saveAccounts(accounts);
+    renderAuthSlot();
+  }
+
+  function setAuthMode(mode) {
+    const isLogin = mode === "login";
+    if (authTabLogin) {
+      authTabLogin.classList.toggle("is-active", isLogin);
+      authTabLogin.setAttribute("aria-selected", String(isLogin));
+    }
+    if (authTabRegister) {
+      authTabRegister.classList.toggle("is-active", !isLogin);
+      authTabRegister.setAttribute("aria-selected", String(!isLogin));
+    }
+    if (portalLoginForm) portalLoginForm.hidden = !isLogin;
+    if (portalRegisterForm) portalRegisterForm.hidden = isLogin;
+    if (portalLoginError) portalLoginError.textContent = "";
+    if (portalRegError) portalRegError.textContent = "";
+  }
+
+  function openAuthModal(mode = "login", prefill = null) {
+    if (!authModal) return;
+    setAuthMode(mode);
+    if (prefill && mode === "register") {
+      const rn = document.querySelector("#reg-name");
+      const re = document.querySelector("#reg-email");
+      const rp = document.querySelector("#reg-phone");
+      if (rn) rn.value = prefill.name || "";
+      if (re) re.value = prefill.email || "";
+      if (rp) rp.value = prefill.phone || "";
+    }
+    authModal.hidden = false;
+    const targetInput = document.querySelector(mode === "login" ? "#login-email" : "#reg-password");
+    if (targetInput) targetInput.focus();
+  }
+
+  function closeAuthModal() {
+    if (authModal) authModal.hidden = true;
+  }
+
+  function renderAuthSlot() {
+    if (!navAuthSlot) return;
+    navAuthSlot.replaceChildren();
+    const account = getActiveAccount();
+    if (!account) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "open-auth-btn";
+      btn.className = "btn btn-ghost btn-sm nav-signin-btn";
+      btn.textContent = "Sign in";
+      btn.addEventListener("click", () => {
+        setNavOpen(false);
+        openAuthModal("login");
+      });
+      navAuthSlot.appendChild(btn);
+      return;
+    }
+
+    const pill = document.createElement("div");
+    pill.className = "user-pill";
+
+    const avatar = document.createElement("span");
+    avatar.className = "user-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = account.name.charAt(0).toUpperCase();
+
+    const firstName = account.name.split(/\s+/)[0];
+    const label = document.createElement("span");
+    label.textContent = `${firstName} · ${formatDayCode(account.dayProgress || 1)}`;
+
+    const outBtn = document.createElement("button");
+    outBtn.type = "button";
+    outBtn.className = "user-signout";
+    outBtn.textContent = "Sign out";
+    outBtn.addEventListener("click", () => {
+      localStorage.removeItem(SESSION_KEY);
+      renderAuthSlot();
+    });
+
+    pill.append(avatar, label, outBtn);
+    navAuthSlot.appendChild(pill);
+  }
+
+  // Hook day changes into active portal account
+  if (heatmapGrid) {
+    cells.forEach((btn, idx) => {
+      btn.addEventListener("click", () => syncActiveUserProgress(idx + 1));
+    });
+  }
+  if (scrubber) {
+    scrubber.addEventListener("change", () => syncActiveUserProgress(Number(scrubber.value)));
+  }
+  presetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => syncActiveUserProgress(Number(btn.dataset.day)));
+  });
+
+  if (authTabLogin) authTabLogin.addEventListener("click", () => setAuthMode("login"));
+  if (authTabRegister) authTabRegister.addEventListener("click", () => setAuthMode("register"));
+  if (closeAuthBtn) closeAuthBtn.addEventListener("click", closeAuthModal);
+  if (authModal) {
+    authModal.addEventListener("click", (e) => {
+      if (e.target === authModal) closeAuthModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && authModal && !authModal.hidden) closeAuthModal();
+  });
+
+  if (enrollToPortalBtn) {
+    enrollToPortalBtn.addEventListener("click", () => openAuthModal("register", lastEnrolledLead));
+  }
+
+  if (portalRegisterForm) {
+    portalRegisterForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.querySelector("#reg-name").value.trim();
+      const email = document.querySelector("#reg-email").value.trim().toLowerCase();
+      const phone = document.querySelector("#reg-phone").value.trim();
+      const password = document.querySelector("#reg-password").value;
+
+      const nameErr = fields.name.validate(name);
+      if (nameErr) { portalRegError.textContent = nameErr; return; }
+      const emailErr = fields.email.validate(email);
+      if (emailErr) { portalRegError.textContent = emailErr; return; }
+      const phoneErr = fields.phone.validate(phone);
+      if (phoneErr) { portalRegError.textContent = phoneErr; return; }
+      if (!password || password.length < 6) {
+        portalRegError.textContent = "Password must be at least 6 characters.";
+        return;
+      }
+
+      const accounts = loadAccounts();
+      if (accounts.some((a) => a.email === email)) {
+        portalRegError.textContent = "An account with this email already exists. Try Sign in.";
+        return;
+      }
+
+      const salt = randomSaltHex();
+      const hash = await hashPassword(salt, password);
+      const startDay = activeDayCount || 1;
+      accounts.push({ name, email, phone, salt, hash, dayProgress: startDay, createdAt: new Date().toISOString() });
+      saveAccounts(accounts);
+      localStorage.setItem(SESSION_KEY, email);
+      portalRegisterForm.reset();
+      portalRegError.textContent = "";
+      renderAuthSlot();
+      closeAuthModal();
+    });
+  }
+
+  if (portalLoginForm) {
+    portalLoginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.querySelector("#login-email").value.trim().toLowerCase();
+      const password = document.querySelector("#login-password").value;
+      if (!email || !password) {
+        portalLoginError.textContent = "Enter both email and password.";
+        return;
+      }
+      const account = loadAccounts().find((a) => a.email === email);
+      if (!account) {
+        portalLoginError.textContent = "Invalid email or password.";
+        return;
+      }
+      const candidateHash = await hashPassword(account.salt, password);
+      if (candidateHash !== account.hash) {
+        portalLoginError.textContent = "Invalid email or password.";
+        return;
+      }
+      localStorage.setItem(SESSION_KEY, email);
+      portalLoginForm.reset();
+      portalLoginError.textContent = "";
+      renderHeatmap(account.dayProgress || 1);
+      renderAuthSlot();
+      closeAuthModal();
+    });
+  }
+
+  const existingAccount = getActiveAccount();
+  if (existingAccount && existingAccount.dayProgress) {
+    renderHeatmap(existingAccount.dayProgress);
+  }
+  renderAuthSlot();
 })();

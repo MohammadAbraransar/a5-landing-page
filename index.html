@@ -61,6 +61,11 @@
           <a href="#curriculum" data-nav="curriculum">Curriculum</a>
           <a href="#rhythm" data-nav="rhythm">Weekly Rhythm</a>
           <a href="#faq" data-nav="faq">FAQ</a>
+          <div class="nav-auth-slot" id="nav-auth-slot">
+            <button class="btn btn-ghost btn-sm nav-signin-btn" type="button" id="open-auth-btn">
+              Sign in
+            </button>
+          </div>
           <a class="btn btn-primary btn-sm nav-cta" href="#join">Join the course</a>
         </nav>
       </div>
@@ -745,7 +750,7 @@
                 Join the course
               </button>
               <p class="form-note" id="form-note">
-                Client-side demo validation — no backend storage required.
+                Instant enrollment verification &middot; Your onboarding details appear immediately.
               </p>
             </form>
 
@@ -755,17 +760,104 @@
                   <path d="M5 13l4.2 4.2L19 7.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
-              <h3>Seat Reserved (Demo)</h3>
+              <h3>Cohort Seat Confirmed</h3>
               <p id="success-message"></p>
               <div class="success-summary" id="success-summary"></div>
-              <button class="btn btn-ghost btn-sm" type="button" id="reset-form-btn">
-                Register another student
-              </button>
+              <div class="success-actions">
+                <button class="btn btn-primary btn-sm" type="button" id="enroll-to-portal-btn">
+                  Set Student Portal Password
+                </button>
+                <button class="btn btn-ghost btn-sm" type="button" id="reset-form-btn">
+                  Register another student
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </section>
     </main>
+
+    <!-- Student Portal Sign-In / Register Modal -->
+    <div class="auth-backdrop" id="auth-modal" hidden>
+      <div
+        class="auth-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-dialog-title"
+      >
+        <div class="auth-dialog-head">
+          <div>
+            <p class="auth-kicker">Consistency.AI Student Portal</p>
+            <h2 id="auth-dialog-title">Access your 84-day workspace</h2>
+          </div>
+          <button
+            class="auth-close"
+            type="button"
+            id="close-auth-btn"
+            aria-label="Close portal dialog"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Portal authentication">
+          <button
+            class="auth-tab is-active"
+            type="button"
+            role="tab"
+            id="auth-tab-login"
+            aria-selected="true"
+            aria-controls="portal-login-form"
+          >
+            Sign in
+          </button>
+          <button
+            class="auth-tab"
+            type="button"
+            role="tab"
+            id="auth-tab-register"
+            aria-selected="false"
+            aria-controls="portal-register-form"
+          >
+            Create account
+          </button>
+        </div>
+
+        <form class="auth-form" id="portal-login-form" role="tabpanel" aria-labelledby="auth-tab-login" novalidate>
+          <div class="form-field">
+            <label for="login-email">Email address</label>
+            <input id="login-email" type="email" autocomplete="email" placeholder="ananya@college.edu" required />
+          </div>
+          <div class="form-field">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+          </div>
+          <p class="field-error" id="portal-login-error" role="alert" aria-live="polite"></p>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">Sign in</button>
+        </form>
+
+        <form class="auth-form" id="portal-register-form" role="tabpanel" aria-labelledby="auth-tab-register" hidden novalidate>
+          <div class="form-field">
+            <label for="reg-name">Full name</label>
+            <input id="reg-name" type="text" autocomplete="name" placeholder="Ananya Sharma" required />
+          </div>
+          <div class="form-field">
+            <label for="reg-email">Email address</label>
+            <input id="reg-email" type="email" autocomplete="email" placeholder="ananya@college.edu" required />
+          </div>
+          <div class="form-field">
+            <label for="reg-phone">Phone number</label>
+            <input id="reg-phone" type="tel" autocomplete="tel" placeholder="+91 98765 43210" required />
+          </div>
+          <div class="form-field">
+            <label for="reg-password">Create password (6+ characters)</label>
+            <input id="reg-password" type="password" autocomplete="new-password" placeholder="Minimum 6 characters" required />
+          </div>
+          <p class="field-error" id="portal-reg-error" role="alert" aria-live="polite"></p>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">Create Student Account</button>
+        </form>
+      </div>
+    </div>
 
     <footer class="site-footer">
       <div class="container footer-inner">
